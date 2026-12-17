@@ -1,0 +1,136 @@
+test_third_party_imports_are_declared (__main__.DependencyDeclaration.test_third_party_imports_are_declared) ... ok
+test_control_char_does_not_change_extraction (__main__.ParserIndependence.test_control_char_does_not_change_extraction) ... ok
+test_strip_control_keeps_layout_whitespace (__main__.ParserIndependence.test_strip_control_keeps_layout_whitespace) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.534s
+
+OK
+PASS test_report_titles (전달 경로·의미 보존 방어, 의미 판단은 별도 eval)
+PASS test_skill_doc
+PASS test_codex_entrypoints
+PASS test_modes_doc
+PASS test_base_guidelines_resolve
+PASS test_base_guidelines_common
+PASS test_skill_docs_no_s3
+PASS test_ai_tells_table_shape
+PASS test_ai_tells_selftest
+PASS test_ai_tells_list_handshake
+PASS test_ai_tells_loader_rejects
+PASS test_ai_tells_exemptions
+PASS test_ai_tells_borrowed_controls
+PASS test_ai_tells_json_envelope
+PASS test_ai_tells_html_offsets
+PASS test_ai_tells_html_nesting
+PASS test_html_exempt_consumers
+PASS test_ai_tells_fixture_expected
+PASS test_ai_tells_borrowed_expected
+PASS test_ai_tells_clean_control
+PASS test_ai_tells_self_application
+PASS test_ai_tells_demotion
+PASS test_ai_tells_corpus_baseline
+PASS test_ai_tells_substitution_drift
+PASS test_report_guide_wiring
+PASS test_styleguides_readme
+PASS test_jangpm_guide_wiring
+PASS test_fidelity_ok
+PASS test_fidelity_drift
+PASS test_fidelity_new_quote_s1
+PASS test_fidelity_dropped_sentence
+PASS test_fidelity_amount_forms
+PASS test_fidelity_contrast_not_negation
+PASS test_fidelity_contrast_drift
+PASS test_fidelity_status_line_removal
+PASS test_ai_tells_chars_nospace
+PASS test_check_html_wrapper
+PASS test_check_html_levels
+PASS test_check_html_line_map
+PASS test_report_h4_excludes_quote
+PASS test_check_taste
+PASS test_ai_tells_explain_human
+PASS test_check_all_pack
+PASS test_check_all_diagnose
+PASS test_check_all_verify
+PASS test_check_all_dropped_line
+PASS test_check_all_shrink_warning
+PASS test_fidelity_identical
+PASS test_fidelity_structure_free
+PASS test_abstain_fixture
+PASS test_compare_polish
+PASS test_check_all_pack_numeric_free
+PASS test_jangpm_checks_are_counts_only
+PASS test_fidelity_placeholder_added_s1
+PASS test_brief_places_holes_in_record
+PASS test_brief_delivery_plan
+PASS test_reader_removed
+PASS test_check_all_pack_examples
+PASS test_author_trailer_is_not_body
+PASS test_brief_writes_trailer
+PASS test_compare_polish_bad_path
+PASS test_ai_tells_loader_rejects_structure_key
+PASS test_ai_tells_segmenter_edges
+PASS test_ai_tells_finding_units
+PASS test_diagnose_human_rules
+PASS test_priority_chain_sync
+PASS test_ai_tells_at43_substitutes
+PASS test_ai_tells_at22_conjugations
+PASS test_guides_defer_to_invariants
+PASS test_check_all_taste_skip
+PASS test_taste_scope_is_provenance
+PASS test_registered_guide
+PASS test_fidelity_footnotes
+PASS test_fidelity_negation_equivalents
+PASS test_check_all_hint
+PASS test_check_all_hint_guide
+PASS test_check_all_bundle
+PASS test_skill_budget
+PASS test_brief_review_only
+PASS test_ai_tells_no_ai_slop_ko
+PASS test_at66_wiring
+PASS test_ai_tells_hortative_setup
+PASS test_prompt_core_covers_s1
+PASS test_prompt_build
+PASS test_prompt_merge_strengths
+PASS test_prompt_list_keep
+PASS test_prompt_keep_hedges
+PASS test_prompt_taste_lines
+PASS test_check_all_prompt
+PASS test_writer_brief
+PASS test_r1_adjustments
+PASS test_report_gov_bullets
+PASS test_business_guide
+PASS test_report_table_not_item_text
+PASS test_fidelity_unitless_number
+PASS test_check_all_form_skip
+PASS test_prompt_dedupe
+PASS test_at18_heading_caption_exempt
+PASS test_at20_step_label_exempt
+PASS test_taste_offer_on_feedback
+ALL PASS
+[1] 수집
+[2] 정량·정성·렌더
+[3] 검증
+  ok   verify_guideline exit 0
+  ok   selftest exit 0
+[4] 핵심 수치
+  ok   n_sentences == 1504 (1504)
+  ok   len_mean == 55.4 (55.4)
+  ok   pct_hapsyo == 86.2 (86.2)
+[5] 최종본 비교
+  ok   표제 목록 동일 (50개)
+  ok   최종본 줄 92개가 렌더본과 다름, 그중 설명되지 않은 줄 0개
+
+인수 테스트 통과
+PASS test_ingest_new_and_dup
+PASS test_map
+PASS test_ingest_chat_origin
+PASS test_validate_pass_and_fail
+PASS test_validate_taste_budget
+PASS test_to_artifact
+PASS test_local_review
+PASS test_default_ledger
+PASS test_init_taste
+PASS test_validate_missing_doc
+PASS test_skill_docs
+ALL PASS
+CI suites passed without private taste
