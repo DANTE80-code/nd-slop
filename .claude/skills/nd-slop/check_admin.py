@@ -83,7 +83,7 @@ def changes(before, after, names=(), purposes=()):
         for name in sorted(names):
             if name not in before or before.count(name) != after.count(name):
                 yield f"공식 명칭 {name}"
-            elif sorted(old[name]) != sorted(new[name]):
+            if sorted(filter(bool, old[name])) != sorted(filter(bool, new[name])):
                 yield f"사업별 수치·상태 {name}"
     for purpose in purposes:
         if purpose not in before or purpose not in after:
@@ -93,11 +93,100 @@ def changes(before, after, names=(), purposes=()):
             yield "목적 항목 변경 또는 누락"
 
 
+LEVELS = ("PASS", "INFO", "REVIEW", "BLOCK")
+
+
+def title_grade(before, after):
+    pattern = r"금지|불가|제한|폐지|중단|잠정|미확정|취소"
+    def protected(text):
+        return re.findall(pattern, " ".join(re.findall(r"(?m)^#{1,6} .+$", text)))
+    return "INFO" if protected(before) == protected(after) else "REVIEW"
+
+
+def finding_grade(f, before, after):
+    if f.rule in {"F1", "F2"} or f.severity == "S1":
+        return "BLOCK"
+    if f.rule == "F4":
+        return title_grade(before, after)
+    if f.rule == "F5":
+        # 내용까지 크게 줄어들면 형식 변경으로 단정하지 않는다.
+        return "INFO" if len(after.strip()) >= .8 * len(before.strip()) else "REVIEW"
+    if f.rule == "F3":
+        if f.detail.endswith(": 이상") and f.excerpt.startswith("이상으로 "):
+            return "INFO"
+        if (f.detail.endswith(": 감면") and f.excerpt.startswith("#")
+                and "감면" in before and "감면" in after):
+            return "INFO"
+        # 본문 조건을 그대로 둔 채 붙인 짧은 항목 표지
+        if (f.side == "polished" and f.excerpt.endswith("경우")
+                and f.excerpt.split(" 경우")[0] in before
+                and any(line.strip() in after and f.excerpt.split(" 경우")[0] in line
+                        for line in before.splitlines() if len(line) > len(f.excerpt))):
+            return "INFO"
+    return "REVIEW"
+
+
+def flag_grade(label, before, after):
+    if label.startswith("사업별"):
+        return "BLOCK"
+    if label.startswith("공식 명칭 "):
+        name = label.removeprefix("공식 명칭 ")
+        if name not in before:
+            return "REVIEW"
+        if name in after and before.count(name) > after.count(name):
+            return "INFO" if re.sub(r"\s+", "", before.replace(name, "")) == re.sub(
+                r"\s+", "", after.replace(name, "")) else "REVIEW"
+        return "BLOCK"
+    if label not in MARKERS:
+        return "REVIEW"
+    pattern = MARKERS[label]
+    old, new = markers(before, label, pattern), markers(after, label, pattern)
+    if label == "고정" and set(old) == set(new) and any(after.count(x) > before.count(x)
+                             for x in ("적극적인 행정", "지속 가능한 경영")):
+        return "REVIEW"
+    if label == "고정" and set(old) == set(new) and len(new) < len(old):
+        # 조직명 반복만 허용. 법령·인용문 개수는 계속 대조한다.
+        if all(old.count(x) == new.count(x) or x in ("적극행정", "지속가능경영")
+               for x in set(old)):
+            return "INFO"
+    if label == "검토 의견":
+        # 의견을 표시한 문장 머리를 같은 의견의 소제목으로 옮긴 경우
+        def simplify(text):
+            return re.sub(r"(?m)^(?:□ 검토 의견$|○ 검토 의견은 )", "", text)
+        if "권고" in before and "권고" in after and (
+                markers(simplify(before), label, pattern) == markers(simplify(after), label, pattern)):
+            return "INFO"
+    if label in ("기대·전망", "검토 의견", "적용 범위"):
+        def body(text):
+            return re.sub(r"(?m)^(?:□\s*(?:기대효과(?: 및 후속 검토)?|검토 의견)\s*$|이상으로 )", "", text)
+        if markers(body(before), label, pattern) == markers(body(after), label, pattern):
+            return "INFO"
+    if label == "재량":
+        # 편의 설명의 가능 표현. 권한·자격·금지 문구는 계속 검토한다.
+        optional = r"(?:편리하게|손쉽게)\s+(?:\w+[을를]\s+)?\w+할\s*수\s*있도록"
+        if (not re.search(r"허가|승인|법령|규정|재량|금지|지원|감면|면제|부과|지급|선정|취소", before + after)
+                and markers(re.sub(optional, "", before), label, pattern)
+                == markers(re.sub(optional, "", after), label, pattern)):
+            return "INFO"
+        if not re.search(r"지원|허가|승인|감면|면제|부과|지급|규정|선정|취소", before+after):
+            return "REVIEW"
+    if label in ("진행", "예정", "검토 의견", "기대·전망") and set(old) == set(new):
+        return "REVIEW"
+    return "BLOCK"
+
+
 def inspect(script, *args):
-    result = subprocess.run([sys.executable, "-X", "utf8", str(script), *args],
-                            cwd=ROOT, check=False)
+    if script not in (SCRIPTS / "check_ai_tells.py", ROOT / "styleguides/report/scripts/check_report.py"):
+        raise ValueError("허용되지 않은 검사기")
+    result = subprocess.run([sys.executable, "-I", "-S", "-B", "-X", "utf8", str(script), *args],
+                            cwd=ROOT, check=False, capture_output=True, encoding="utf-8")
+    print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, file=sys.stderr)
+        raise SystemExit(2)
     if result.returncode not in (0, 1):
         raise SystemExit(2)
+    return bool(re.search(r"(?m)^[- ]*H\d+|^.*\[AT-\d+", result.stdout))
 
 
 def main():
@@ -119,23 +208,38 @@ def main():
     if not result.strip() or (original is not None and not original.strip()):
         parser.error("빈 문서는 검사할 수 없습니다.")
     print("문체 참고용 · 문맥과 기존 양식 우선", flush=True)
-    inspect(SCRIPTS / "check_ai_tells.py", "--genre",
+    style = inspect(SCRIPTS / "check_ai_tells.py", "--genre",
             "개조식" if args.report else "줄글", str(text))
     if args.report:
-        inspect(ROOT / "styleguides/report/scripts/check_report.py", str(text))
+        style |= inspect(ROOT / "styleguides/report/scripts/check_report.py", str(text))
+    grades = ["INFO" if style else "PASS"]
     if not args.orig:
+        print("판정", grades[0])
         print("원문 대조 미실행")
         return 0
     od, pd, _ = fidelity.load_pair(str(args.orig), str(text), "md", False)
     findings, stats = fidelity.compare(od, pd)
     print(fidelity.fmt_text(findings, fidelity.summarize(findings), stats, od, pd))
+    headings = r"(?m)^#{1,6} .+$"
+    if (re.findall(headings, original) != re.findall(headings, result)
+            and not any(f.rule == "F4" for f in findings)):
+        grade = title_grade(original, result)
+        grades.append(grade)
+        print(grade, "표제 구성 변경")
     flags = list(changes(original, result, args.name, args.purpose))
+    for f in findings:
+        grade = finding_grade(f, original, result)
+        grades.append(grade)
+        print(grade, f.rule, f.detail)
     for flag in flags:
-        print("확인 필요 ·", flag)
-    if flags or findings:
-        print("보류 · 원문과 대조하여 차이를 확인하세요.")
+        grade = flag_grade(flag, original, result)
+        grades.append(grade)
+        print(grade, flag)
+    level = max(grades, key=LEVELS.index)
+    print("판정", level)
+    if level in ("BLOCK", "REVIEW"):
+        print("보류 · 원문과 자료를 재검토하고 수정한 경우 재검사하세요.")
         return 1
-    print("자동 탐지 차이 없음 · 목적과 의미는 별도로 대조하세요.")
     return 0
 
 

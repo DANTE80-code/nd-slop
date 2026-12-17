@@ -40,6 +40,7 @@ class AdminTests(unittest.TestCase):
                 self.assertEqual(r.returncode, 1, r.stderr)
                 self.assertIn(reason, r.stdout)
                 self.assertIn("보류", r.stdout)
+                self.assertIn("판정 BLOCK", r.stdout, r.stdout)
 
     def test_keep(self):
         sample = "○ 지속가능경영 내재화를 위한 교육 추진\n○ 적극행정 지원 체계 구축"
@@ -52,6 +53,7 @@ class AdminTests(unittest.TestCase):
         for b in ("가람 20건 완료\n누리 10건 예정", "가람 10건 예정\n누리 20건 완료"):
             r = self.run_pair(a, b, "--name", "가람", "--name", "누리")
             self.assertIn("사업별 수치·상태", r.stdout)
+            self.assertIn("판정 BLOCK", r.stdout)
             self.assertEqual(r.returncode, 1)
         r = self.run_pair(a, "누리 20건 예정\n가람 10건 완료",
                           "--name", "가람", "--name", "누리")
@@ -77,6 +79,25 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         r = self.run_pair("설계 진행 중, 시공 진행 중", "설계 진행 중")
         self.assertEqual(r.returncode, 1)
+
+    def test_grades(self):
+        for a, b, grade in [
+            ("접수 마감", "접수 마감", "PASS"),
+            ("## 조사 안내", "## 자료실 조사 안내", "INFO"),
+            ("## 출입 금지", "## 출입", "REVIEW"),
+            ("이상으로 안내를 마칩니다.\n접수 마감", "접수 마감", "INFO"),
+            ("편리하게 반납할 수 있도록 설치", "반납 편의를 위해 설치", "INFO"),
+            ("지원할 수 있다.", "지원해야 한다.", "BLOCK"),
+            ("처리기간 단축이 기대된다.", "처리기간을 단축했다.", "BLOCK"),
+            ("접수 10건", "접수 20건", "BLOCK"),
+            ("10명 이상", "10명 이하", "BLOCK"),
+            ("실적 검토 중", "실적 확정", "BLOCK"),
+            ("적극행정 적극행정 교육", "적극행정 교육", "INFO"),
+        ]:
+            with self.subTest(a=a):
+                r = self.run_pair(a, b)
+                self.assertIn("판정 " + grade, r.stdout, r.stdout)
+                self.assertEqual(r.returncode, int(grade in ("REVIEW", "BLOCK")))
 
     def test_empty(self):
         self.assertEqual(self.run_pair("점검 예정", "").returncode, 2)

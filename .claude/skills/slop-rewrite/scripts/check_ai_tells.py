@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 SKILL_DIR = HERE.parent
 ROOT = SKILL_DIR.parents[2]
 RULES_MD = ROOT / "principles" / "ai-tells-ko.md"
-SB_SCRIPTS = ROOT / ".claude" / "skills" / "styleguide-builder" / "scripts"
+SB_SCRIPTS = SKILL_DIR.parent / "styleguide-builder" / "scripts"
 sys.path.insert(0, str(SB_SCRIPTS))
 from metrics import split_sentences, is_label  # noqa: E402  (styleguide-builder 내부 함수 재사용)
 
