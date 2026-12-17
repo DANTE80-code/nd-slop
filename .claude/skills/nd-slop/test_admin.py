@@ -47,6 +47,37 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("반드시 고칠 것", r.stdout)
 
+    def test_projects(self):
+        a = "가람 10건 완료\n누리 20건 예정"
+        for b in ("가람 20건 완료\n누리 10건 예정", "가람 10건 예정\n누리 20건 완료"):
+            r = self.run_pair(a, b, "--name", "가람", "--name", "누리")
+            self.assertIn("사업별 수치·상태", r.stdout)
+            self.assertEqual(r.returncode, 1)
+        r = self.run_pair(a, "누리 20건 예정\n가람 10건 완료",
+                          "--name", "가람", "--name", "누리")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_meaning(self):
+        for a, b, tag in [
+            ("지급 검토 중", "지급 확정", "결정"),
+            ("목적: 누락 방지\n문자 발송", "문자 발송", "목적"),
+            ("입주자에 한정", "입주자", "적용 범위"),
+            ("지원을 권고함", "지원을 의결함", "검토 의견"),
+        ]:
+            with self.subTest(a=a):
+                r = self.run_pair(a, b)
+                self.assertEqual(r.returncode, 1)
+                self.assertIn(tag, r.stdout)
+        r = self.run_pair("누락 방지를 위해 발송", "발송", "--purpose", "누락 방지")
+        self.assertIn("목적 문구", r.stdout)
+
+    def test_repetition(self):
+        a = "○ 현재 안내판 교체 작업을 진행 중이며, 현재까지 교체 작업은 진행 중임"
+        r = self.run_pair(a, "○ 현재까지 안내판 교체 진행 중")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        r = self.run_pair("설계 진행 중, 시공 진행 중", "설계 진행 중")
+        self.assertEqual(r.returncode, 1)
+
     def test_empty(self):
         self.assertEqual(self.run_pair("점검 예정", "").returncode, 2)
 
